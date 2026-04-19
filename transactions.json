@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "amount": 1200.0,
+    "location": "Chennai",
+    "time": "08:15",
+    "timestamp": "2026-04-13T08:15:00",
+    "payment_method": "UPI",
+    "prediction": "Safe",
+    "risk_score": 27,
+    "confidence": 38.44
+  },
+  {
+    "id": 2,
+    "amount": 1200.0,
+    "location": "Mumbai",
+    "time": "09:30",
+    "timestamp": "2026-04-13T09:30:00",
+    "payment_method": "UPI",
+    "prediction": "Safe",
+    "risk_score": 11,
+    "confidence": 15.49
+  },
+  {
+    "id": 3,
+    "amount": 1200.0,
+    "location": "Delhi",
+    "time": "10:45",
+    "timestamp": "2026-04-13T10:45:00",
+    "payment_method": "Net Banking",
+    "prediction": "Safe",
+    "risk_score": 9,
+    "confidence": 12.15
+  },
+  {
+    "id": 4,
+    "amount": 1200.0,
+    "location": "Mumbai",
+    "time": "11:15",
+    "timestamp": "2026-04-13T11:15:00",
+    "payment_method": "UPI",
+    "prediction": "Safe",
+    "risk_score": 11,
+    "confidence": 15.49
+  },
+  {
+    "id": 5,
+    "amount": 5500.0,
+    "location": "Kolkata",
+    "time": "12:00",
+    "timestamp": "2026-04-13T12:00:00",
+    "payment_method": "Credit Card",
+    "prediction": "Suspicious",
+    "risk_score": 45,
+    "confidence": 52.41
+  },
+  {
+    "id": 6,
+    "amount": 500.0,
+    "location": "Delhi",
+    "time": "06:30",
+    "timestamp": "2026-04-11T06:30:00",
+    "payment_method": "Credit Card",
+    "prediction": "Safe",
+    "risk_score": 8,
+    "confidence": 11.43
+  },
+  {
+    "id": 7,
+    "amount": 15000.0,
+    "location": "Unknown",
+    "time": "04:30",
+    "timestamp": "2026-04-11T04:30:00",
+    "payment_method": "Digital Wallet",
+    "prediction": "Suspicious",
+    "risk_score": 51,
+    "confidence": 48.9
+  },
+  {
+    "id": 8,
+    "amount": 500.0,
+    "location": "Delhi",
+    "time": "06:36",
+    "timestamp": "2026-04-11T06:36:00",
+    "payment_method": "Credit Card",
+    "prediction": "Safe",
+    "risk_score": 8,
+    "confidence": 11.43
+  },
+  {
+    "id": 9,
+    "amount": 50000.0,
+    "location": "Abroad",
+    "time": "09:36",
+    "timestamp": "2026-04-11T09:36:00",
+    "payment_method": "Bank Transfer",
+    "prediction": "Fraud",
+    "risk_score": 86,
+    "confidence": 99.1
+  },
+  {
+    "id": 10,
+    "amount": 500.0,
+    "location": "Delhi",
+    "time": "06:37",
+    "timestamp": "2026-04-11T06:37:00",
+    "payment_method": "Credit Card",
+    "prediction": "Safe",
+    "risk_score": 8,
+    "confidence": 11.43
+  }
+]

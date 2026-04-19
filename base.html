@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Smart AI-Based Financial Fraud Detection System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css?v=10" />
+    {% block extra_head %}{% endblock %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <h2>Smart Fraud Detection</h2>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="/" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/analyze-react" class="nav-link {% if request.endpoint == 'analyze_react' %}active{% endif %}">React Analyze</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/history" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">Transaction History</a>
+                </li>
+                <li class="nav-item">
+                    <a href="/alerts" class="nav-link {% if request.endpoint == 'alerts_page' %}active{% endif %}">Alerts</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <div id="alertToast" class="toast hidden"></div>
+    <div id="loaderOverlay" class="loader-overlay hidden">
+        <div class="loader"></div>
+        <p>Analyzing transaction...</p>
+    </div>
+
+    <script src="/static/script.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

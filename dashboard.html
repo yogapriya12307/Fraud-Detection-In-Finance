@@ -1,0 +1,1266 @@
+{% extends 'base.html' %}
+{% block title %}Fraud Detection Dashboard - Real Time Monitoring{% endblock %}
+{% block content %}
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); font-size: 16px; line-height: 1.6; letter-spacing: 0.2px; }
+
+.dashboard-wrapper { max-width: 1600px; margin: 0 auto; padding: 20px; }
+
+.dashboard-header { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); color: white; padding: 32px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.dashboard-header h1 { font-size: 32px; font-weight: 700; margin: 0; margin-bottom: 8px; letter-spacing: -0.5px; }
+.header-subtitle { font-size: 15px; opacity: 0.9; margin: 0; letter-spacing: 0.3px; }
+.header-status { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); padding: 10px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); }
+.live-indicator { width: 12px; height: 12px; border-radius: 50%; background: #10b981; animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.status-text { font-size: 11px; font-weight: 700; letter-spacing: 1.2px; }
+
+.top-metrics-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.metric-card { background: white; border-radius: 10px; padding: 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e5e7eb; transition: all 0.3s ease; line-height: 1.6; }
+.metric-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+.metric-icon { font-size: 28px; }
+.metric-content { display: flex; flex-direction: column; }
+.metric-label { font-size: 14px; color: #6b7280; font-weight: 600; letter-spacing: 0.3px; }
+.metric-value { font-size: 28px; font-weight: 700; margin-top: 4px; letter-spacing: -0.5px; }
+
+.dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: 24px; }
+
+.card { 
+    background: white; 
+    border-radius: 12px; 
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08); 
+    border: 1px solid #e5e7eb; 
+    overflow: hidden; 
+    margin-bottom: 0; 
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+
+.live-transaction-feed-pro {
+    min-height: 600px;
+}
+
+.card-header { padding: 20px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.card-header > div:first-child { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.card-header h3 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 0 0 4px 0; letter-spacing: -0.3px; }
+.section-note { font-size: 14px; color: #6b7280; margin: 0; letter-spacing: 0.2px; }
+
+/* AI Decision Engine */
+.decision-content { padding: 20px; }
+.decision-item { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #f3f4f6; }
+.decision-item:last-child { border-bottom: none; margin-bottom: 0; }
+.decision-label { font-size: 14px; color: #6b7280; font-weight: 600; margin-bottom: 10px; letter-spacing: 0.3px; text-transform: uppercase; }
+.threat-level { display: flex; align-items: center; gap: 12px; }
+.threat-indicator { width: 16px; height: 16px; border-radius: 50%; background: #ef4444; animation: threatPulse 2s infinite; }
+@keyframes threatPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.7; } }
+.threat-text { font-weight: 700; color: #ef4444; font-size: 15px; letter-spacing: 0.3px; }
+.confidence-bar { width: 100%; height: 24px; background: #f3f4f6; border-radius: 10px; overflow: hidden; position: relative; }
+.confidence-fill { height: 100%; background: linear-gradient(90deg, #3b82f6 0%, #06b6d4 100%); transition: width 0.3s; }
+.confidence-text { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: white; letter-spacing: 0.3px; }
+.risk-factors { display: flex; flex-direction: column; gap: 8px; }
+.risk-factor { display: flex; align-items: center; gap: 8px; padding: 10px; background: #f9fafb; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+.action-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.action-btn { padding: 12px; border: 1px solid; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.3s; letter-spacing: 0.3px; }
+.block-btn { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.otp-btn { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+.verify-btn { background: #dbeafe; border-color: #7dd3fc; color: #0c4a6e; }
+.replay-btn {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+    border-color: #1d4ed8 !important;
+    color: white !important;
+    padding: 10px 14px !important;
+    border-radius: 8px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    width: auto;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    transition: all 0.3s ease;
+}
+.replay-btn:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+    box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+    transform: translateY(-2px);
+}
+.replay-btn:active {
+    transform: translateY(0);
+}
+.replay-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+.replay-btn.replaying {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+    border-color: #b45309 !important;
+}
+.replay-icon {
+    font-size: 13px;
+    display: inline-block;
+}
+.replay-btn.replaying .replay-icon {
+    animation: replayAnimationSpin 1s linear infinite;
+}
+@keyframes replayAnimationSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Activity */
+.filter-tabs { display: flex; gap: 10px; padding: 0 20px 14px 20px; border-bottom: 1px solid #f3f4f6; }
+.tab-btn { padding: 10px 16px; border: 1px solid #e5e7eb; background: white; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; color: #6b7280; letter-spacing: 0.2px; }
+.tab-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+.activity-list { padding: 20px; max-height: 350px; overflow-y: auto; }
+.activity-item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 8px; margin-bottom: 10px; background: #f9fafb; transition: all 0.3s; }
+.activity-item.fraud { border-left: 4px solid #ef4444; }
+.activity-item.safe { border-left: 4px solid #10b981; }
+.activity-details { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.activity-id { font-size: 14px; font-weight: 700; color: #1f2937; letter-spacing: -0.2px; }
+.activity-meta { font-size: 13px; color: #6b7280; letter-spacing: 0.2px; }
+.activity-status { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 6px; letter-spacing: 0.2px; }
+.fraud-status { background: #fee2e2; color: #991b1b; }
+.safe-status { background: #dcfce7; color: #15803d; }
+
+/* Anomaly Detection - Improved */
+.anomaly-content { 
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.anomaly-chart-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.anomaly-chart-wrapper { 
+    width: 100%; 
+    min-height: 320px;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #cffafe 100%);
+    border-radius: 12px; 
+    border: 1px solid #a5f3fc;
+    padding: 24px;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(34, 197, 230, 0.1), 0 4px 12px rgba(34, 197, 230, 0.08);
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.anomaly-chart-wrapper:hover {
+    box-shadow: inset 0 2px 4px rgba(34, 197, 230, 0.15), 0 6px 16px rgba(34, 197, 230, 0.12);
+}
+
+.anomaly-chart-wrapper canvas { 
+    display: block; 
+    width: 100% !important; 
+    height: 280px !important;
+    margin: 0;
+    padding: 0;
+    border-radius: 8px;
+}
+
+.spike-alert-box { 
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); 
+    border: 2px solid #fca5a5; 
+    border-left: 5px solid #ef4444;
+    border-radius: 12px; 
+    padding: 18px 20px; 
+    display: flex; 
+    align-items: center; 
+    gap: 16px; 
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 16px rgba(239, 68, 68, 0.12);
+}
+
+.spike-alert-box:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.18);
+}
+
+.spike-alert-box.high-risk {
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    border-color: #fca5a5;
+    border-left-color: #ef4444;
+}
+
+.spike-alert-box.medium-risk {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-color: #fcd34d;
+    border-left-color: #f59e0b;
+}
+
+.spike-alert-box.low-risk {
+    background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+    border-color: #d8b4fe;
+    border-left-color: #f97316;
+}
+
+.alert-icon { 
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.alert-text { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 4px; 
+    flex: 1; 
+}
+
+.alert-title { 
+    font-size: 14px; 
+    font-weight: 700; 
+    color: #991b1b; 
+    letter-spacing: 0.4px;
+}\n\n.alert-details { 
+    font-size: 13px; 
+    color: #7f1d1d; 
+    font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.alert-indicator { 
+    width: 12px; 
+    height: 12px; 
+    border-radius: 50%; 
+    background: #ef4444; 
+    animation: indicatorPulse 2s infinite;
+    flex-shrink: 0;
+}
+
+@keyframes indicatorPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+}
+
+.anomaly-metrics-grid { 
+    display: grid; 
+    grid-template-columns: repeat(4, 1fr); 
+    gap: 16px;
+    margin-top: 0;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.compact-metric { 
+    background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+    padding: 18px 16px; 
+    border-radius: 10px; 
+    border: 1.5px solid #e5e7eb; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+    text-align: center;
+    min-height: 90px;
+    justify-content: center;
+}
+
+.compact-metric:hover {
+    border-color: #3b82f6;
+    background: linear-gradient(135deg, #f0f9ff 0%, #f8fafc 100%);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.12);
+    transform: translateY(-2px);
+}
+
+.metric-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+}
+
+.metric-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.5px;
+}
+
+/* Simulation Controls */
+.simulation-controls { display: flex; align-items: center; }
+.sim-toggle-btn { background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; padding: 7px 12px; border-radius: 6px; color: white; font-size: 11px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.3s; box-shadow: 0 2px 8px rgba(16,185,129,0.3); }
+.sim-toggle-btn:hover { transform: scale(1.05); }
+.sim-toggle-btn.off { background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); }
+.toggle-icon { font-size: 8px; animation: togglePulse 1s infinite; }
+.sim-toggle-btn.off .toggle-icon { animation: none; }
+@keyframes togglePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+
+/* Geographic */
+.geo-content { padding: 20px; overflow: visible; position: relative; }
+.geo-heatmap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; overflow: visible; position: relative; }
+.region-card { 
+    position: relative; 
+    padding: 20px; 
+    border-radius: 10px; 
+    text-align: center; 
+    cursor: pointer; 
+    transition: all 0.3s; 
+    border: 2px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+.region-card:hover { transform: scale(1.02); }
+
+.region-card-info { 
+    display: none !important;
+    width: 100%;
+    background: #f1f5f9;
+    padding: 12px 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 14px;
+    margin-top: 10px;
+    animation: slideDown 0.3s ease;
+    visibility: hidden;
+    opacity: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+@keyframes slideDown { 
+    from { opacity: 0; transform: translateY(-8px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}
+
+.region-card-info.active { 
+    display: block !important;
+    visibility: visible;
+    opacity: 1;
+    height: auto;
+    overflow: visible;
+}
+
+.region-card-info p {
+    margin: 8px 0;
+    text-align: left;
+    color: #1f2937;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.region-card-info p strong {
+    color: #0f172a;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.region-card-info p strong::after {
+    content: ": ";
+    margin-right: 4px;
+}
+
+.region-card-info p::after {
+    content: "";
+    display: block;
+    margin-top: 2px;
+}
+.region-card.high-risk { background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); border-color: #fca5a5; }
+.region-card.medium-risk { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-color: #fcd34d; }
+.region-card.low-risk { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border-color: #86efac; }
+.region-card.flash { animation: flashRed 0.6s; }
+@keyframes flashRed { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); } 50% { box-shadow: 0 0 15px 8px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0; } }
+@keyframes flashYellow { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,0.5); } 50% { box-shadow: 0 0 15px 8px rgba(245,158,11,0); } 100% { box-shadow: 0 0 0 0; } }
+.region-marker { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
+.region-marker.pulse-high { animation: pulseHigh 1.2s infinite; }
+.region-marker.pulse-medium { animation: pulseMedium 1.5s infinite; }
+@keyframes pulseHigh { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.6; } }
+@keyframes pulseMedium { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.7; } }
+.region-label { font-size: 13px; font-weight: 700; color: #1f2937; letter-spacing: 0.3px; text-transform: uppercase; }
+.region-value { font-size: 24px; font-weight: 700; color: #1e293b; transition: all 0.3s; letter-spacing: -0.3px; }
+.region-value.updating { animation: numberBounce 0.4s; }
+@keyframes numberBounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+
+
+
+.geo-tooltip { position: relative; background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); z-index: 10; width: 100%; font-size: 13px; transition: all 0.2s; line-height: 1.6; margin-top: 0; }
+.geo-tooltip.hidden { display: none; }
+.tooltip-region { font-weight: 700; color: #1e293b; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; font-size: 14px; letter-spacing: -0.2px; }
+.tooltip-row { 
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2e8f0;
+    align-items: center;
+}
+.tooltip-row:last-child { 
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.tooltip-label { 
+    color: #64748b; 
+    font-weight: 700; 
+    font-size: 12px; 
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    text-align: left;
+}
+.tooltip-value { 
+    color: #ef4444;
+    font-weight: 900; 
+    font-size: 14px;
+    text-align: right;
+    letter-spacing: 0.2px;
+}
+.tooltip-alert { margin-top: 8px; padding-top: 8px; border-top: 1px solid #fee2e2; color: #b91c1c; font-weight: 600; display: flex; align-items: center; gap: 5px; animation: alertFlash 1s infinite; }
+@keyframes alertFlash { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+.geo-top-region { background: linear-gradient(135deg, #fecaca 0%, #fee2e2 100%); padding: 14px; border-radius: 10px; margin-top: 14px; border-left: 5px solid #ef4444; transition: all 0.3s; }
+.geo-top-region.high-flash { animation: topFlash 0.8s; }
+@keyframes topFlash { 0% { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); } 50% { background: linear-gradient(135deg, #fca5a5 0%, #f87171 100%); } 100% { background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); } }
+.top-risk-alert { margin-top: 10px; padding: 8px 10px; background: rgba(239,68,68,0.1); border-radius: 6px; color: #b91c1c; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; animation: alertFlash 1s infinite; }
+.geo-metrics-enhanced { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+
+/* Insights */
+.ai-insights-summary { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border: 2px solid #bae6fd; }
+.ai-summary-header { border-bottom: 2px solid #7dd3fc; padding-bottom: 14px; margin-bottom: 16px; }
+.ai-summary-header h3 { color: #0c4a6e; font-size: 18px; font-weight: 700; margin: 0; }
+.insights-content { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+.insight-badge { padding: 14px; border-radius: 8px; display: flex; align-items: center; gap: 12px; font-weight: 700; background: linear-gradient(135deg, #dcfce7 0%, #c6f6d5 100%); border: 1px solid #86efac; }
+.insight-icon { font-size: 20px; }
+.insight-title { color: #166534; font-size: 14px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+.insight-value { color: #15803d; font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
+.insight-list { display: flex; flex-direction: column; gap: 10px; }
+.insight-item { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; padding: 12px; background: rgba(59,130,246,0.05); border-radius: 8px; line-height: 1.6; letter-spacing: 0.2px; }
+
+/* Feed */
+.feed-header { padding-bottom: 12px; border-bottom: 1px solid #f3f4f6; }
+.feed-header h3 { margin: 0; }
+.feed-content { padding: 0; }
+.transaction-scroll { max-height: 200px; overflow-y: auto; }
+.transaction-row { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #f3f4f6; font-size: 13px; font-weight: 500; line-height: 1.5; }
+.transaction-row:last-child { border-bottom: none; }
+.trans-time { color: #6b7280; font-weight: 700; min-width: 60px; font-size: 13px; }
+.trans-location { flex: 1; color: #374151; font-weight: 600; font-size: 14px; }
+.trans-amount { font-weight: 700; color: #1f2937; min-width: 70px; text-align: right; font-size: 14px; letter-spacing: -0.2px; }
+.trans-status { font-weight: 700; padding: 2px 6px; border-radius: 3px; white-space: nowrap; }
+.trans-status.flagged { background: #fee2e2; color: #991b1b; }
+
+/* ===== PROFESSIONAL LIVE FEED STYLING ===== */
+.live-transaction-feed-pro { 
+    display: flex; 
+    flex-direction: column; 
+    height: 100%;
+    overflow: hidden;
+}
+
+.feed-header-pro { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    padding: 20px; 
+    border-bottom: 2px solid #f3f4f6; 
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.feed-title-section { 
+    flex: 1;
+    min-width: 200px;
+}
+
+.feed-title { 
+    font-size: 20px; 
+    font-weight: 700; 
+    color: #1e293b; 
+    margin: 0; 
+    letter-spacing: -0.3px;
+}
+
+.feed-controls { 
+    display: flex; 
+    align-items: center; 
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.filter-dropdown-wrapper { 
+    position: relative; 
+    display: inline-block;
+}
+
+.filter-dropdown { 
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding: 8px 30px 8px 14px; 
+    border: 1px solid #cbd5e1; 
+    border-radius: 8px; 
+    background: white; 
+    font-size: 13px; 
+    font-weight: 600; 
+    color: #374151; 
+    cursor: pointer; 
+    transition: all 0.2s; 
+}
+
+.filter-dropdown:hover { 
+    border-color: #3b82f6; 
+    background: #f0f9ff;
+}
+
+.filter-dropdown:focus { 
+    outline: none; 
+    border-color: #3b82f6; 
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.dropdown-arrow { 
+    position: absolute; 
+    right: 12px; 
+    top: 50%; 
+    transform: translateY(-50%); 
+    font-size: 10px; 
+    color: #6b7280; 
+    pointer-events: none;
+}
+
+.live-indicator-compact { 
+    display: flex; 
+    align-items: center; 
+    gap: 7px; 
+    padding: 7px 14px; 
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); 
+    border: 1px solid #86efac; 
+    border-radius: 8px;
+}
+
+.live-dot { 
+    width: 9px; 
+    height: 9px; 
+    border-radius: 50%; 
+    background: #10b981; 
+    animation: pulse 2s infinite;
+}
+
+.live-text { 
+    font-size: 12px; 
+    font-weight: 700; 
+    color: #059669; 
+    letter-spacing: 0.6px;
+}
+
+/* Transaction Headers */
+.transaction-headers { 
+    display: grid; 
+    grid-template-columns: 1fr 150px 100px 120px; 
+    gap: 0; 
+    padding: 16px 20px; 
+    background: #f9fafb; 
+    border-bottom: 2px solid #e5e7eb; 
+    font-size: 12px; 
+    font-weight: 700; 
+    color: #6b7280; 
+    letter-spacing: 0.4px; 
+    text-transform: uppercase;
+}
+
+.header-col { 
+    display: flex; 
+    align-items: center; 
+    padding: 0 8px;
+    overflow: hidden;
+}
+
+.time-col { 
+    justify-content: flex-start; 
+    padding-left: 24px;
+}
+.location-col { justify-content: flex-start; }
+.amount-col { 
+    justify-content: flex-end;
+    padding-right: 8px;
+}
+.status-col { 
+    justify-content: center;
+    padding-right: 8px;
+}
+
+/* Transaction List Container */
+.transaction-list { 
+    flex: 1; 
+    overflow-y: auto; 
+    overflow-x: hidden; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 0;
+    min-height: 0;
+}
+
+/* Custom Scrollbar */
+.transaction-list::-webkit-scrollbar { width: 7px; }
+.transaction-list::-webkit-scrollbar-track { background: #f1f5f9; }
+.transaction-list::-webkit-scrollbar-thumb { 
+    background: #cbd5e1; 
+    border-radius: 4px; 
+}
+.transaction-list::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Transaction Row */
+.transaction-row-pro { 
+    display: flex; 
+    align-items: center; 
+    border-bottom: 1px solid #f3f4f6; 
+    transition: all 0.2s; 
+    position: relative; 
+    animation: slideIn 0.3s ease-out forwards;
+    padding: 0;
+    margin: 0;
+}
+
+.transaction-row-pro:hover { 
+    background: #f9fafb;
+}
+
+.transaction-row-pro:last-child { border-bottom: none; }
+
+/* Colored Left Indicator Bar */
+.trans-indicator { 
+    position: absolute; 
+    left: 0; 
+    top: 0; 
+    bottom: 0; 
+    width: 4px; 
+    border-radius: 0 2px 2px 0; 
+}
+
+.trans-indicator.fraud { background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%); }
+.trans-indicator.safe { background: linear-gradient(180deg, #10b981 0%, #059669 100%); }
+.trans-indicator.suspicious { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); }
+
+/* Row Content Wrapper */
+.row-content { 
+    display: grid; 
+    grid-template-columns: 1fr 150px 100px 120px; 
+    gap: 0; 
+    align-items: center; 
+    width: 100%; 
+    padding: 16px 20px;
+    margin: 0;
+}
+
+/* Time */
+.trans-time-pro { 
+    font-size: 13px; 
+    font-weight: 700; 
+    color: #475569; 
+    letter-spacing: -0.2px;
+    padding: 0 8px;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Location */
+.trans-location-pro { 
+    font-size: 13px; 
+    font-weight: 600; 
+    color: #374151; 
+    white-space: nowrap; 
+    overflow: hidden; 
+    text-overflow: ellipsis;
+    padding: 0 8px;
+    text-align: left;
+}
+
+/* Amount */
+.trans-amount-pro { 
+    font-size: 14px; 
+    font-weight: 700; 
+    color: #1f2937; 
+    text-align: right; 
+    font-family: 'Courier New', monospace; 
+    letter-spacing: -0.3px;
+    padding: 0 8px;
+}
+
+/* Status Badge */
+.trans-status-pro { 
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    gap: 5px; 
+    font-size: 12px; 
+    font-weight: 700; 
+    padding: 7px 12px; 
+    border-radius: 7px; 
+    white-space: nowrap; 
+    text-transform: uppercase; 
+    letter-spacing: 0.6px;
+    min-width: 110px;
+    text-align: center;
+}
+
+.fraud-badge { 
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); 
+    color: #991b1b; 
+    border: 1px solid #fca5a5; 
+}
+
+.safe-badge { 
+    background: linear-gradient(135deg, #dcfce7 0%, #c6f6d5 100%); 
+    color: #166534; 
+    border: 1px solid #86efac; 
+}
+
+.suspicious-badge { 
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); 
+    color: #b45309; 
+    border: 1px solid #fcd34d; 
+}
+
+.badge-icon { 
+    font-size: 11px; 
+    font-weight: 700;
+}
+
+/* Empty State */
+.feed-empty-state { 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 14px; 
+    padding: 50px 20px; 
+    color: #9ca3af; 
+    text-align: center;
+}
+
+.empty-icon { font-size: 36px; opacity: 0.5; }
+.empty-text { font-size: 14px; font-weight: 500; }
+
+/* Alternate Row Background */
+.transaction-row-pro:nth-child(odd) { background: #fafbfc; }
+.transaction-row-pro:nth-child(even) { background: white; }
+
+/* Fraud Panel */
+.card-body { padding: 16px; }
+.fraud-metric { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f9fafb; border-radius: 8px; margin-bottom: 10px; }
+.fraud-label { font-size: 13px; color: #6b7280; font-weight: 700; text-transform: uppercase; }
+.fraud-value { font-size: 18px; font-weight: 700; }
+.fraud-value.critical { color: #ef4444; }
+.fraud-value.warning { color: #f59e0b; }
+.fraud-value.safe { color: #10b981; }
+.alert-box { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #fcd34d; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.alert-title { font-size: 11px; font-weight: 700; color: #b45309; }
+.alert-desc { font-size: 11px; color: #92400e; }
+
+@media (max-width: 1200px) { 
+    .dashboard-grid { grid-template-columns: 1fr; }
+    .anomaly-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    .geo-metrics-enhanced { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+    .dashboard-wrapper { padding: 14px; }
+    .top-metrics-section { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .geo-heatmap-grid { grid-template-columns: repeat(2, 1fr); }
+    
+    /* Responsive Anomaly Detection */
+    .anomaly-metrics-grid { 
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    
+    .card-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 16px;
+    }
+    
+    .card-header > div:first-child {
+        width: 100%;
+    }
+    
+    .replay-btn {
+        width: 100% !important;
+        justify-content: center;
+        padding: 12px 14px !important;
+    }
+    
+    .anomaly-content {
+        padding: 18px;
+        gap: 18px;
+    }
+    
+    .anomaly-chart-wrapper {
+        min-height: 280px;
+        padding: 16px;
+    }
+    
+    .anomaly-chart-wrapper canvas {
+        height: 240px !important;
+    }
+    
+    .transaction-headers, .row-content {
+        grid-template-columns: 1fr 120px 80px 100px;
+        gap: 0;
+        padding: 12px 14px;
+    }
+    
+    .transaction-headers {
+        padding: 12px 14px;
+    }
+    
+    .trans-time-pro, .trans-location-pro, .trans-amount-pro, .trans-status-pro {
+        font-size: 12px;
+        padding: 0 4px;
+    }
+    
+    .trans-status-pro {
+        min-width: 90px;
+        padding: 5px 8px;
+    }
+}
+</style>
+
+<div class="dashboard-wrapper">
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1>🛡️ Fraud Detection Dashboard</h1>
+            <p class="header-subtitle">Real-time AI-powered risk assessment</p>
+        </div>
+        <div class="header-status">
+            <span class="live-indicator"></span>
+            <span class="status-text">LIVE</span>
+        </div>
+    </div>
+
+    <!-- Top Metrics -->
+    <section class="top-metrics-section">
+        <div class="metric-card">
+            <div class="metric-icon">📊</div>
+            <div class="metric-content">
+                <span class="metric-label">Total Transactions</span>
+                <span class="metric-value" id="totalTransactions" style="color: #3b82f6;">{{ total_transactions }}</span>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon">🚨</div>
+            <div class="metric-content">
+                <span class="metric-label">Fraud Alerts</span>
+                <span class="metric-value" id="fraudAlerts" style="color: #ef4444;">{{ fraud_count }}</span>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon">✅</div>
+            <div class="metric-content">
+                <span class="metric-label">Detection Accuracy</span>
+                <span class="metric-value" id="accuracy" style="color: #10b981;">{{ system_accuracy }}%</span>
+            </div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-icon">🔒</div>
+            <div class="metric-content">
+                <span class="metric-label">Blocked Payments</span>
+                <span class="metric-value" id="blockedPayments" style="color: #f59e0b;">{{ fraud_count }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Grid - Single Column Vertical Stack -->
+    <div class="dashboard-grid">
+        <!-- FIRST: Geographic Risk Analysis -->
+        <section class="card geo-risk-enhanced">
+            <div class="card-header geo-header">
+                <div>
+                    <h3>🗺️ Geographic Risk Analysis</h3>
+                    <p class="section-note">Location-based fraud patterns</p>
+                </div>
+                <div class="simulation-controls">
+                    <button class="sim-toggle-btn" id="geoSimToggle">
+                        <span class="toggle-icon">●</span>
+                        <span class="toggle-label">LIVE</span>
+                    </button>
+                </div>
+            </div>
+            <div class="geo-content">
+                <div class="geo-heatmap-grid" id="geoHeatmap">
+                    <div class="region-card high-risk" onclick="toggleRegionDetails('delhi')">
+                        <div class="region-marker pulse-high"></div>
+                        <span class="region-label">Delhi</span>
+                        <span class="region-value">85</span>
+                        <div class="region-card-info" id="delhi">
+                            <p><strong>Transactions</strong> 450</p>
+                            <p><strong>Fraud Rate</strong> 12%</p>
+                            <p><strong>Last Activity</strong> now</p>
+                        </div>
+                    </div>
+                    <div class="region-card medium-risk" onclick="toggleRegionDetails('mumbai')">
+                        <div class="region-marker pulse-medium"></div>
+                        <span class="region-label">Mumbai</span>
+                        <span class="region-value">62</span>
+                        <div class="region-card-info" id="mumbai">
+                            <p><strong>Transactions</strong> 380</p>
+                            <p><strong>Fraud Rate</strong> 7.9%</p>
+                            <p><strong>Last Activity</strong> now</p>
+                        </div>
+                    </div>
+                    <div class="region-card low-risk" onclick="toggleRegionDetails('bangalore')">
+                        <div class="region-marker"></div>
+                        <span class="region-label">Bangalore</span>
+                        <span class="region-value">35</span>
+                        <div class="region-card-info" id="bangalore">
+                            <p><strong>Transactions</strong> 220</p>
+                            <p><strong>Fraud Rate</strong> 3%</p>
+                            <p><strong>Last Activity</strong> now</p>
+                        </div>
+                    </div>
+                    <div class="region-card medium-risk" onclick="toggleRegionDetails('singapore')">
+                        <div class="region-marker pulse-medium"></div>
+                        <span class="region-label">Singapore</span>
+                        <span class="region-value">58</span>
+                        <div class="region-card-info" id="singapore">
+                            <p><strong>Transactions</strong> 195</p>
+                            <p><strong>Fraud Rate</strong> 7%</p>
+                            <p><strong>Last Activity</strong> now</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="geo-top-region" id="topRiskBox">
+                    <div class="region-label">🔴 Top Risk Region</div>
+                    <div class="region-name" id="topRiskRegion">Delhi NCR</div>
+                    <div class="top-risk-alert" id="topRiskAlert" style="display: none;">
+                        <span>⚡</span> High anomaly detected
+                    </div>
+                </div>
+
+                <div class="geo-metrics-enhanced">
+                    <div class="compact-metric">
+                        <span class="metric-label">Geographic Risk</span>
+                        <span class="metric-value" id="geoRiskScore">--</span>
+                    </div>
+                    <div class="compact-metric">
+                        <span class="metric-label">Fraud Density</span>
+                        <span class="metric-value" id="fraudDensity" style="color: #ef4444;">--</span>
+                    </div>
+                    <div class="compact-metric">
+                        <span class="metric-label">Active Regions</span>
+                        <span class="metric-value" id="clusterCount">--</span>
+                    </div>
+                    <div class="compact-metric">
+                        <span class="metric-label">High-Risk Count</span>
+                        <span class="metric-value" id="highRiskCount">--</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECOND: Anomaly Detection -->
+        <section class="card anomaly-detection-card">
+            <div class="card-header ml-header">
+                <div>
+                    <h3>🧠 Anomaly Detection</h3>
+                    <p class="section-note">ML behavioral analysis with real-time spike detection</p>
+                </div>
+                <button class="action-btn verify-btn replay-btn" onclick="anomalyReplay.startReplay()" id="replayBtn">
+                    <span class="replay-icon">⟳</span>
+                    <span class="replay-text">Replay</span>
+                </button>
+            </div>
+            <div class="anomaly-content">
+                <div class="anomaly-chart-section">
+                    <div class="anomaly-chart-wrapper" id="chartWrapper">
+                        <canvas id="anomalyTrendChart" width="100%" height="80"></canvas>
+                    </div>
+                    <div class="spike-alert-box" id="spikeAlert">
+                        <span class="alert-icon">📈</span>
+                        <div class="alert-text">
+                            <span class="alert-title">Spike detected in behavioral baseline</span>
+                            <span class="alert-details" id="alertDetails">₹50,000 transaction flagged</span>
+                        </div>
+                        <span class="alert-indicator"></span>
+                    </div>
+                </div>
+                <div class="anomaly-metrics-grid">
+                    <div class="compact-metric">
+                        <span class="metric-label">Anomaly Score</span>
+                        <span class="metric-value" id="anomalyScore" style="color: #ef4444;">--</span>
+                    </div>
+                    <div class="compact-metric">
+                        <span class="metric-label">Z-Score</span>
+                        <span class="metric-value" id="zScore">--</span>
+                    </div>
+                    <div class="compact-metric">
+                        <span class="metric-label">Pattern Risk</span>
+                        <span class="metric-value" id="patternStatus">--</span>
+                    </div>
+                    <div class="compact-metric">
+                        <span class="metric-label">Confidence</span>
+                        <span class="metric-value" id="modelConfidence">--</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- THIRD: Live Transaction Feed (MOVED HERE - DIRECTLY AFTER ANOMALY DETECTION) -->
+        <section class="card live-transaction-feed-pro">
+            <!-- Header with Title and Controls -->
+            <div class="feed-header-pro">
+                <div class="feed-title-section">
+                    <h3 class="feed-title">💳 Live Transaction Feed</h3>
+                </div>
+                <div class="feed-controls">
+                    <div class="filter-dropdown-wrapper">
+                        <select id="transactionFilter" class="filter-dropdown">
+                            <option value="all">All</option>
+                            <option value="fraud">Fraud</option>
+                            <option value="safe">Safe</option>
+                        </select>
+                        <span class="dropdown-arrow">▼</span>
+                    </div>
+                    <div class="live-indicator-compact">
+                        <span class="live-dot"></span>
+                        <span class="live-text">LIVE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Column Headers -->
+            <div class="transaction-headers">
+                <div class="header-col time-col">Time</div>
+                <div class="header-col location-col">Location</div>
+                <div class="header-col amount-col">Amount</div>
+                <div class="header-col status-col">Status</div>
+            </div>
+
+            <!-- Transaction List -->
+            <div class="transaction-list" id="transactionScroll">
+                <!-- Transactions rendered here by live-feed-simulation.js -->
+            </div>
+
+            <!-- Empty State Message -->
+            <div class="feed-empty-state" id="emptyState" style="display: none;">
+                <div class="empty-icon">📭</div>
+                <div class="empty-text">No transactions at the moment</div>
+            </div>
+        </section>
+
+        <!-- FOURTH: AI Decision Engine -->
+        <section class="card ai-decision-engine">
+            <div class="card-header ai-header">
+                <div>
+                    <h3>🤖 AI Decision Engine</h3>
+                    <p class="section-note">Real-time threat assessment</p>
+                </div>
+            </div>
+            <div class="decision-content">
+                <div class="decision-item">
+                    <span class="decision-label">Current Threat Level</span>
+                    <div class="threat-level" id="threatLevel">
+                        <div class="threat-indicator"></div>
+                        <span class="threat-text">HIGH ALERT</span>
+                    </div>
+                </div>
+                <div class="decision-item">
+                    <span class="decision-label">AI Confidence</span>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: 92%"></div>
+                        <span class="confidence-text">92%</span>
+                    </div>
+                </div>
+                <div class="decision-item">
+                    <span class="decision-label">Top Risk Factors</span>
+                    <div class="risk-factors">
+                        <div class="risk-factor"><span class="factor-icon">⚡</span> Unusual location</div>
+                        <div class="risk-factor"><span class="factor-icon">💰</span> High amount</div>
+                        <div class="risk-factor"><span class="factor-icon">⏰</span> Odd hour</div>
+                    </div>
+                </div>
+                <div class="decision-item">
+                    <span class="decision-label">Recommended Actions</span>
+                    <div class="action-buttons">
+                        <button class="action-btn block-btn" onclick="blockTransaction()">🚫 Block</button>
+                        <button class="action-btn otp-btn" onclick="forceOTP()">🔐 OTP</button>
+                        <button class="action-btn verify-btn" onclick="analyzeTransaction()">🔍 Analyze</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FIFTH: Live Fraud Activity -->
+        <section class="card live-activity-enhanced">
+            <div class="card-header activity-header">
+                <div>
+                    <h3>🔴 Live Fraud Activity</h3>
+                    <p class="section-note">Real-time monitoring</p>
+                </div>
+            </div>
+            <div class="activity-content">
+                <div class="filter-tabs">
+                    <button class="tab-btn active" onclick="filterActivity('all')">All</button>
+                    <button class="tab-btn" onclick="filterActivity('fraud')">⚠️ Fraud</button>
+                    <button class="tab-btn" onclick="filterActivity('safe')">✅ Safe</button>
+                </div>
+                <div class="activity-list" id="activityList">
+                    <div class="activity-item fraud">
+                        <span class="type-icon">💳</span>
+                        <div class="activity-details">
+                            <span class="activity-id">TXN #456789</span>
+                            <span class="activity-meta">₹85,000 from Delhi</span>
+                        </div>
+                        <span class="activity-status fraud-status">FLAGGED</span>
+                    </div>
+                    <div class="activity-item safe">
+                        <span class="type-icon">✅</span>
+                        <div class="activity-details">
+                            <span class="activity-id">TXN #456788</span>
+                            <span class="activity-meta">₹12,000 from Bangalore</span>
+                        </div>
+                        <span class="activity-status safe-status">SAFE</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SIXTH: AI Insights -->
+        <section class="card ai-insights-summary">
+            <div class="card-header ai-summary-header">
+                <div>
+                    <h3>📊 AI Insights Summary</h3>
+                    <p class="section-note">System performance & patterns</p>
+                </div>
+            </div>
+            <div class="insights-content">
+                <div class="insight-badge">
+                    <span class="insight-icon">✅</span>
+                    <div>
+                        <span class="insight-title">System Status</span>
+                        <span class="insight-value">{{ system_accuracy }}% Confidence</span>
+                    </div>
+                </div>
+                <div class="insight-list">
+                    <div class="insight-item">
+                        <span>📈</span>
+                        <span>{{ total_transactions }} transactions today</span>
+                    </div>
+                    <div class="insight-item">
+                        <span>🚨</span>
+                        <span>{{ fraud_count }} fraud cases detected</span>
+                    </div>
+                    <div class="insight-item">
+                        <span>💰</span>
+                        <span>{{ avg_risk_score }}% avg risk score</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Fraud Patrol -->
+        <section class="card vertical-fraud-panel">
+                <div class="card-header">
+                    <h3>🚓 Fraud Patrol</h3>
+                </div>
+                <div class="card-body">
+                    <div class="fraud-metric">
+                        <span class="fraud-label">Critical</span>
+                        <span class="fraud-value critical">{{ fraud_count }}</span>
+                    </div>
+                    <div class="fraud-metric">
+                        <span class="fraud-label">Blocked</span>
+                        <span class="fraud-value warning">{{ fraud_count }}</span>
+                    </div>
+                    <div class="fraud-metric">
+                        <span class="fraud-label">Safe</span>
+                        <span class="fraud-value safe">{{ fraud_count }}</span>
+                    </div>
+                    <div class="alert-box">
+                        <span class="alert-title">Insight</span>
+                        <span class="alert-desc">Fraud spike in Delhi - 12% increase</span>
+                    </div>
+                </div>
+            </section>
+    </div>
+</div>
+
+<script>
+function blockTransaction() { alert('✋ Transaction blocked'); }
+function forceOTP() { alert('🔐 OTP sent'); }
+function analyzeTransaction() { alert('🔍 Analyzing...'); }
+function filterActivity(type) {
+    const items = document.querySelectorAll('.activity-item');
+    items.forEach(item => {
+        if (type === 'all') item.style.display = 'flex';
+        else if (type === 'fraud' && item.classList.contains('fraud')) item.style.display = 'flex';
+        else if (type === 'safe' && item.classList.contains('safe')) item.style.display = 'flex';
+        else item.style.display = 'none';
+    });
+}
+</script>
+
+<!-- Geographic Simulation -->
+<script src="{{ url_for('static', filename='geographic-simulation.js') }}"></script>
+
+<!-- Live Transaction Feed Simulation -->
+<script src="{{ url_for('static', filename='live-feed-simulation.js') }}"></script>
+
+<!-- Anomaly Detection Replay -->
+<script src="{{ url_for('static', filename='anomaly-replay-simulation.js') }}"></script>
+
+<!-- Simple Region Details Toggle -->
+<script>
+// Make function global so onclick works
+window.toggleRegionDetails = function(regionId) {
+    console.log('Toggling region:', regionId);
+    
+    // Close all other details
+    document.querySelectorAll('.region-card-info').forEach(el => {
+        el.classList.remove('active');
+    });
+    
+    // Open clicked region details
+    const element = document.getElementById(regionId);
+    console.log('Element found:', element);
+    if (element) {
+        element.classList.add('active');
+        console.log('Added active class, current classes:', element.className);
+    }
+};
+
+// Also set up click handlers on cards
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('DOM loaded, setting up handlers');
+    
+    document.querySelectorAll('.region-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            const regionId = this.querySelector('.region-card-info').id;
+            console.log('Card clicked, region:', regionId);
+            window.toggleRegionDetails(regionId);
+        });
+    });
+});
+
+// Close details when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.region-card')) {
+        document.querySelectorAll('.region-card-info').forEach(el => {
+            el.classList.remove('active');
+        });
+    }
+});
+</script>
+
+{% endblock %}
+
+

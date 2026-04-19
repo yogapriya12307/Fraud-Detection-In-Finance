@@ -1,0 +1,11 @@
+Flask
+pandas
+numpy
+scikit-learn
+joblib
+imbalanced-learn
+matplotlib
+plotly
+kaleido
+# shap is optional for richer explanations:
+# pip install shap

@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History - Smart AI-Based Financial Fraud Detection System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <div>
+            <h1>Transaction History</h1>
+            <p>View all analyzed transactions and their risk assessments</p>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <button class="action-btn export-btn" onclick="exportData('csv')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 10V16M12 16L9 13M12 16L15 13M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H14L19 8V19C19 20.1046 18.1046 21 17 21Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Export CSV
+        </button>
+        <button class="action-btn export-btn" onclick="exportData('pdf')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 10V16M12 16L9 13M12 16L15 13M17 21H7C5.89543 21 5 20.1046 5 19V5C5 3.89543 5.89543 3 7 3H14L19 8V19C19 20.1046 18.1046 21 17 21Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Export PDF
+        </button>
+        <button class="action-btn refresh-btn" onclick="refreshData()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 4V9H4.582M4.582 9C5.205 7.784 6.27 6.805 7.64 6.304M4.582 9H9M20 20V15H19.418M19.418 15C18.795 16.216 17.73 17.195 16.36 17.696M19.418 15H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Refresh Data
+        </button>
+        <button class="action-btn share-btn" onclick="shareReport()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8.684 13.342C8.886 12.938 9 12.482 9 12C9 11.518 8.886 11.062 8.684 10.658M15 12C15 12.482 15.114 12.938 15.316 13.342M15.316 13.342C16.245 14.934 17.856 16 19.5 16C21.985 16 24 13.985 24 12C24 10.015 21.985 8 19.5 8C17.856 8 16.245 9.066 15.316 10.658M15.316 10.658C15.114 11.062 15 11.518 15 12M12 4V6M12 18V20M4 12H6M18 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Share Report
+        </button>
+    </div>
+
+    <div class="history-section">
+        <div class="filters-section">
+            <input type="text" id="searchInput" placeholder="Search transactions..." class="search-input">
+            <select id="statusFilter" class="filter-select">
+                <option value="">All Status</option>
+                <option value="safe">Safe</option>
+                <option value="fraud">Fraud</option>
+            </select>
+        </div>
+
+        <div class="table-container">
+            <table id="historyTable" class="history-table">
+                <thead>
+                    <tr>
+                        <th class="align-center">ID</th>
+                        <th class="align-right">Amount</th>
+                        <th class="align-left">Location</th>
+                        <th class="align-center">Time</th>
+                        <th class="align-center">Status</th>
+                        <th class="align-center">Risk Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr data-status="{{ transaction.prediction|lower }}">
+                        <td class="align-center">{{ transaction.id }}</td>
+                        <td class="align-right">₹{{ "%.0f"|format(transaction.amount) }}</td>
+                        <td class="align-left">{{ transaction.location }}</td>
+                        <td class="align-center">{{ transaction.formatted_time }}</td>
+                        <td class="align-center">
+                            <span class="status-badge {{ 'safe' if transaction.prediction == 'Safe' else 'fraud' }}">
+                                {% if transaction.prediction == 'Safe' %}
+                                    ✔ SAFE
+                                {% else %}
+                                    ⚠ FRAUD
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td class="align-center">
+                            <span class="risk-pill risk-percentage {% if transaction.risk_score <= 30 %}risk-low{% elif transaction.risk_score <= 70 %}risk-medium{% else %}risk-high{% endif %}">
+                                {{ transaction.risk_score }}%
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if not transactions %}
+        <div class="empty-state">
+            <p>No transactions analyzed yet. <a href="/analyze-react">Analyze your first transaction</a></p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const tableRows = document.querySelectorAll('#historyTable tbody tr');
+
+    function filterTable() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const statusValue = statusFilter.value.trim().toLowerCase();
+
+        tableRows.forEach(row => {
+            const status = (row.dataset.status || '').trim().toLowerCase();
+            const cells = row.querySelectorAll('td');
+            const rowText = [
+                cells[0]?.textContent || '',
+                cells[1]?.textContent || '',
+                cells[2]?.textContent || '',
+                cells[3]?.textContent || '',
+                status,
+                cells[5]?.textContent || ''
+            ].join(' ').toLowerCase();
+
+            const matchesSearch = !searchTerm || rowText.includes(searchTerm);
+            const matchesStatus = !statusValue || status === statusValue;
+
+            row.style.display = matchesSearch && matchesStatus ? '' : 'none';
+        });
+    }
+
+    searchInput.addEventListener('input', filterTable);
+    statusFilter.addEventListener('change', filterTable);
+
+    // Action button functions
+    window.exportData = function(format) {
+        const table = document.getElementById('historyTable');
+        const rows = Array.from(table.querySelectorAll('tbody tr')).filter(row => row.style.display !== 'none');
+        
+        if (format === 'csv') {
+            // Add UTF-8 BOM so Excel correctly reads special characters
+            let csv = '\uFEFFID,Amount,Location,Time,Status,Risk Score\n';
+            rows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const riskText = cells[5].querySelector('.risk-percentage')?.textContent.trim() || cells[5].textContent.trim();
+                const data = [
+                    cells[0].textContent.trim(),
+                    cells[1].textContent.trim(),
+                    cells[2].textContent.trim(),
+                    cells[3].textContent.trim(),
+                    cells[4].textContent.trim(),
+                    riskText
+                ];
+
+                csv += data.map(value => `"${value.replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'transaction_history.csv';
+            a.click();
+            window.URL.revokeObjectURL(url);
+        } else if (format === 'pdf') {
+            const visibleRows = rows;
+            const headerHtml = `
+                <div style="font-family: 'Poppins', sans-serif; padding: 20px 0; text-align: center;">
+                    <h1 style="margin: 0; font-size: 24px; color: #111827; letter-spacing: 0.3px;">Transaction History</h1>
+                    <p style="margin: 8px 0 0; color: #6b7280; font-size: 14px;">Filtered transactions export</p>
+                </div>`;
+
+            let tableHtml = '<table style="width:100%; border-collapse: collapse; font-family: Arial, sans-serif;">';
+            tableHtml += '<thead>';
+            tableHtml += '<tr>' +
+                '<th style="padding: 12px 8px; border-bottom: 2px solid #d1d5db; text-align:left; font-size:12px; color:#111827;">ID</th>' +
+                '<th style="padding: 12px 8px; border-bottom: 2px solid #d1d5db; text-align:left; font-size:12px; color:#111827;">Amount</th>' +
+                '<th style="padding: 12px 8px; border-bottom: 2px solid #d1d5db; text-align:left; font-size:12px; color:#111827;">Location</th>' +
+                '<th style="padding: 12px 8px; border-bottom: 2px solid #d1d5db; text-align:left; font-size:12px; color:#111827;">Time</th>' +
+                '<th style="padding: 12px 8px; border-bottom: 2px solid #d1d5db; text-align:left; font-size:12px; color:#111827;">Status</th>' +
+                '<th style="padding: 12px 8px; border-bottom: 2px solid #d1d5db; text-align:left; font-size:12px; color:#111827;">Risk Level</th>' +
+                '</tr>';
+            tableHtml += '</thead><tbody>';
+
+            visibleRows.forEach(row => {
+                const cells = row.querySelectorAll('td');
+                tableHtml += '<tr>' +
+                    `<td style="padding: 12px 8px; border-bottom: 1px solid #e5e7eb; font-size:12px; color:#111827;">${cells[0].textContent}</td>` +
+                    `<td style="padding: 12px 8px; border-bottom: 1px solid #e5e7eb; font-size:12px; color:#111827;">${cells[1].textContent}</td>` +
+                    `<td style="padding: 12px 8px; border-bottom: 1px solid #e5e7eb; font-size:12px; color:#111827;">${cells[2].textContent}</td>` +
+                    `<td style="padding: 12px 8px; border-bottom: 1px solid #e5e7eb; font-size:12px; color:#111827;">${cells[3].textContent}</td>` +
+                    `<td style="padding: 12px 8px; border-bottom: 1px solid #e5e7eb; font-size:12px; color:#111827;">${cells[4].textContent.trim()}</td>` +
+                    `<td style="padding: 12px 8px; border-bottom: 1px solid #e5e7eb; font-size:12px; color:#111827;">${cells[5].querySelector('.risk-percentage').textContent}</td>` +
+                    '</tr>';
+            });
+
+            tableHtml += '</tbody></table>';
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`<!DOCTYPE html><html><head><title>Transaction History</title></head><body style="margin: 0; padding: 24px; background: #fafafa;">${headerHtml}${tableHtml}</body></html>`);
+            printWindow.document.close();
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+        }
+    };
+
+    window.refreshData = function() {
+        location.reload();
+    };
+
+    window.shareReport = function() {
+        const totalTransactions = {{ total_transactions }};
+        const highRiskCount = {{ high_risk_count }};
+        const safeCount = {{ safe_count }};
+        const avgRiskScore = {{ avg_risk_score }};
+        
+        const shareText = `Fraud Detection Report:\n` +
+            `Total Transactions: ${totalTransactions}\n` +
+            `High-Risk Transactions: ${highRiskCount}\n` +
+            `Safe Transactions: ${safeCount}\n` +
+            `Average Risk Score: ${avgRiskScore}%\n` +
+            `Generated on ${new Date().toLocaleDateString()}`;
+        
+        if (navigator.share) {
+            navigator.share({
+                title: 'Fraud Detection Report',
+                text: shareText
+            });
+        } else {
+            navigator.clipboard.writeText(shareText).then(() => {
+                alert('Report copied to clipboard!');
+            });
+        }
+    };
+});
+</script>
+{% endblock %}
